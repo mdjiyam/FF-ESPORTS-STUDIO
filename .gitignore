@@ -1,0 +1,33 @@
+# Android / Gradle
+*.iml
+.gradle/
+build/
+local.properties
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+
+# Signing (কখনো commit নয়)
+*.jks
+*.keystore
+# Exception: the public, standard-credential DEBUG key (not a secret, never used for release)
+!android/app/debug.keystore
+keystore.properties
+
+# Secrets
+.env
+.env.*
+*.pem
+google-services.json
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+
+# OS
+.DS_Store
+Thumbs.db

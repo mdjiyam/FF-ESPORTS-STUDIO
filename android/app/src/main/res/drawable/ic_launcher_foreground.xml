@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Hexagon mark -->
+    <path
+        android:fillColor="#FF6B1A"
+        android:pathData="M54,24 L80,39 L80,69 L54,84 L28,69 L28,39 Z" />
+    <!-- First F -->
+    <path
+        android:fillColor="#1A0A00"
+        android:pathData="M41,42 H53 V46 H45 V50 H52 V54 H45 V66 H41 Z" />
+    <!-- Second F -->
+    <path
+        android:fillColor="#1A0A00"
+        android:pathData="M55,42 H67 V46 H59 V50 H66 V54 H59 V66 H55 Z" />
+</vector>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FF ESPORTS STUDIO</string>
+    <string name="splash_tagline">AI-POWERED FREE FIRE ROSTER ARTWORK</string>
+    <string name="splash_version">v%1$s</string>
+</resources>

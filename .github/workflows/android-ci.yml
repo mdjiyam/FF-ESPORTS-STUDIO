@@ -1,0 +1,133 @@
+name: Android CI
+
+# Builds the debug APK in the cloud (the project owner works only from an Android phone).
+# Nothing here uses secrets. Release signing is added in a later phase via GitHub Secrets.
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "android/**"
+      - ".github/workflows/android-ci.yml"
+  pull_request:
+    paths:
+      - "android/**"
+      - ".github/workflows/android-ci.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ANDROID_PLATFORM: "36"
+  ANDROID_BUILD_TOOLS: "36.0.0"
+  EXPECTED_GRADLE: "8.14.3"
+
+jobs:
+  build-debug-apk:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Installs the Android SDK command-line tools (sdkmanager) and accepts the SDK licenses.
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@v3
+
+      # Explicit SDK install, so the build never depends on what the runner image happens to contain.
+      - name: Install Android SDK Platform and Build Tools (sdkmanager)
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/.android/sdk}}"
+          echo "SDK root: $SDK_ROOT"
+          command -v sdkmanager
+          sdkmanager --version
+
+          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          sdkmanager --sdk_root="$SDK_ROOT" "platforms;android-${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}"
+
+          test -d "$SDK_ROOT/platforms/android-${ANDROID_PLATFORM}" \
+            || { echo "::error::SDK Platform ${ANDROID_PLATFORM} was not installed"; exit 1; }
+          test -d "$SDK_ROOT/build-tools/${ANDROID_BUILD_TOOLS}" \
+            || { echo "::error::Build Tools ${ANDROID_BUILD_TOOLS} were not installed"; exit 1; }
+
+          echo "--- cmdline-tools installed:"
+          ls "$SDK_ROOT/cmdline-tools"
+          echo "--- installed SDK packages:"
+          sdkmanager --sdk_root="$SDK_ROOT" --list_installed
+
+          # Make sure every later step (and Gradle) uses this exact SDK.
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "sdk.dir=$SDK_ROOT" > android/local.properties
+
+      - name: Set up Gradle (with cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make Gradle wrapper executable
+        working-directory: android
+        run: chmod +x gradlew
+
+      - name: Check toolchain versions
+        working-directory: android
+        run: |
+          set -euo pipefail
+          java -version
+          ./gradlew --version | tee "$RUNNER_TEMP/gradle-version.txt"
+          grep -q "Gradle ${EXPECTED_GRADLE}" "$RUNNER_TEMP/gradle-version.txt" \
+            || { echo "::error::Expected Gradle ${EXPECTED_GRADLE}"; exit 1; }
+
+      # assembleDebug builds :app and the library modules :core:design and :feature:home.
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Verify debug APK
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -f "$APK" || { echo "::error::$APK was not created"; exit 1; }
+          ls -lh android/app/build/outputs/apk/debug/
+          BT="$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS}"
+          "$BT/apksigner" verify --verbose "$APK"
+          "$BT/aapt2" dump badging "$APK" > "$RUNNER_TEMP/badging.txt"
+          head -n 3 "$RUNNER_TEMP/badging.txt"
+          grep -q "name='com.ffesportsstudio.app'" "$RUNNER_TEMP/badging.txt" \
+            || { echo "::error::Unexpected package name in APK"; exit 1; }
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ff-esports-studio-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      # Only when something failed: gives Gradle's own HTML reports for easier debugging.
+      - name: Upload Gradle reports (failure only)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-build-reports
+          path: android/**/build/reports/
+          if-no-files-found: ignore
+          retention-days: 7

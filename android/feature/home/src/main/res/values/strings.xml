@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_brand">FF ESPORTS STUDIO</string>
+    <string name="home_tagline">FREE FIRE TEAM ROSTER ARTWORK</string>
+
+    <string name="home_hero_title">Verified rosters in. Pro artwork out.</string>
+    <string name="home_hero_body">Pick a published team, choose a template or color style, and download exact, esports-grade artwork.</string>
+
+    <string name="home_section_studio">STUDIO</string>
+    <string name="home_badge_soon">COMING SOON</string>
+
+    <string name="home_feature_automatic_title">Automatic Design</string>
+    <string name="home_feature_automatic_body">Choose a verified team and a style. Team names, player names and logos are placed exactly as verified.</string>
+
+    <string name="home_feature_custom_title">Custom Design</string>
+    <string name="home_feature_custom_body">Edit backgrounds, text, logos, fonts, colors and layers with full control over positioning.</string>
+
+    <string name="home_feature_tournaments_title">Tournaments</string>
+    <string name="home_feature_tournaments_body">Browse published tournaments and their verified team rosters.</string>
+
+    <string name="home_footer">Version %1$s · Early preview</string>
+</resources>
